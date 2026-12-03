@@ -6,7 +6,8 @@ import { ProfileModal } from './ProfileModal'
 import { fetchEquipment, fetchEquipmentByIds, peekEquipmentRows } from '../../lib/inventory'
 import { submitLoanRequest, UnitUnavailableError, type SubmitLoanRequestItemInput } from '../../lib/loanRequests'
 import type { Equipment, LoanRequestItemRole, UserProfile } from '../../types'
-import { AvailabilityGrid, AvailabilityGridSkeleton, parseSlotKey } from './AvailabilityGrid'
+import { AvailabilityGrid, AvailabilityGridSkeleton, meetsMinimumAvailability, parseSlotKey } from './AvailabilityGrid'
+import { AvailabilityShortfallModal } from './AvailabilityShortfallModal'
 import styles from './CheckoutAvailability.module.css'
 
 interface CheckoutState {
@@ -66,6 +67,7 @@ export default function CheckoutAvailability() {
   const [loadError, setLoadError] = useState<string | null>(null)
   const [isSubmitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [isShortfallOpen, setShortfallOpen] = useState(false)
 
   useEffect(() => {
     if (!checkoutState) return
@@ -122,6 +124,10 @@ export default function CheckoutAvailability() {
 
   async function handleSubmit() {
     if (!checkoutState || !profile || selected.size === 0 || items.length === 0) return
+    if (!meetsMinimumAvailability(selected)) {
+      setShortfallOpen(true)
+      return
+    }
     setSubmitting(true)
     setSubmitError(null)
 
@@ -190,6 +196,8 @@ export default function CheckoutAvailability() {
           </button>
         </div>
       </main>
+
+      {isShortfallOpen && <AvailabilityShortfallModal onClose={() => setShortfallOpen(false)} />}
 
       {isProfileOpen && user && (
         <ProfileModal user={user} onClose={() => setProfileOpen(false)} onLogOut={handleLogOut} />

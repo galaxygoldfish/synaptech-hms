@@ -45,6 +45,47 @@ export function availabilityDays(from: Date = new Date()): Date[] {
   )
 }
 
+/**
+ * The least a member has to mark before a checkout availability is accepted:
+ * at least one hour on ten of the fourteen days, or at least twelve hours
+ * spread over six or more days. Members were giving a couple of preferred
+ * hours rather than everything they're free for, which leaves the Hardware
+ * Managers nothing to schedule a pickup around.
+ *
+ * Only slots inside the window starting `from` count — an edited request can
+ * still carry hours from days that have since passed.
+ */
+export const MIN_AVAILABILITY_DAYS = 10
+export const MIN_SPREAD_HOURS = 12
+export const MIN_SPREAD_DAYS = 6
+
+export function meetsMinimumAvailability(selected: Set<string>, from: Date = new Date()): boolean {
+  const window = new Set(availabilityDays(from).map(toISODate))
+  const daysWithSlots = new Set<string>()
+  let hours = 0
+  for (const key of selected) {
+    const { date } = parseSlotKey(key)
+    if (!window.has(date)) continue
+    daysWithSlots.add(date)
+    hours += 1
+  }
+  return (
+    daysWithSlots.size >= MIN_AVAILABILITY_DAYS ||
+    (hours >= MIN_SPREAD_HOURS && daysWithSlots.size >= MIN_SPREAD_DAYS)
+  )
+}
+
+/**
+ * General meetings run Thursdays 6:30–7:30 PM, so the 6 PM and 7 PM slots are
+ * drawn in purple to nudge members towards picking up there.
+ */
+const GENERAL_MEETING_WEEKDAY = 4 // Thursday
+const GENERAL_MEETING_HOURS = [18, 19]
+
+export function isGeneralMeetingSlot(date: Date, hour: number): boolean {
+  return date.getDay() === GENERAL_MEETING_WEEKDAY && GENERAL_MEETING_HOURS.includes(hour)
+}
+
 function formatDayLabel(date: Date): string {
   const weekday = date.toLocaleDateString(undefined, { weekday: 'long' })
   const month = date.toLocaleDateString(undefined, { month: 'short' })
@@ -183,14 +224,23 @@ export function AvailabilityGrid({
               {AVAILABILITY_HOURS.map((hour) => {
                 const key = slotKey(dateISO, hour)
                 const isSelected = selected.has(key)
+                const isMeeting = isGeneralMeetingSlot(date, hour)
+                const className = [
+                  styles.slot,
+                  isMeeting && styles.slotMeeting,
+                  isSelected && styles.slotSelected,
+                ]
+                  .filter(Boolean)
+                  .join(' ')
                 return (
                   <button
                     key={key}
                     type="button"
                     data-slot-key={key}
-                    className={isSelected ? `${styles.slot} ${styles.slotSelected}` : styles.slot}
+                    className={className}
                     aria-pressed={isSelected}
-                    aria-label={`${formatDayLabel(date)} at ${formatHourLabel(hour)}`}
+                    aria-label={`${formatDayLabel(date)} at ${formatHourLabel(hour)}${isMeeting ? ' (general meeting)' : ''}`}
+                    title={isMeeting ? 'General meeting' : undefined}
                     onPointerDown={handleSlotPointerDown}
                     onClick={() => handleSlotClick(key)}
                   >
@@ -205,7 +255,27 @@ export function AvailabilityGrid({
     </div>
   )
 
-  if (!framed) return className ? <div className={className}>{table}</div> : table
+  // Outside the scrolling table, so it stays put while the days swipe past.
+  const key = (
+    <p className={styles.meetingKey}>
+      <span className={styles.meetingKeySwatch} aria-hidden="true" />
+      General Meeting Times
+    </p>
+  )
 
-  return <div className={className ? `${styles.card} ${className}` : styles.card}>{table}</div>
+  if (!framed) {
+    return (
+      <div className={className}>
+        {table}
+        {key}
+      </div>
+    )
+  }
+
+  return (
+    <div className={className ? `${styles.card} ${className}` : styles.card}>
+      {table}
+      {key}
+    </div>
+  )
 }
