@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react'
-import { AvailabilityGrid, AvailabilityGridSkeleton, parseSlotKey, slotKey } from './AvailabilityGrid'
+import {
+  AvailabilityGrid,
+  AvailabilityGridSkeleton,
+  meetsMinimumAvailability,
+  parseSlotKey,
+  slotKey,
+} from './AvailabilityGrid'
+import { AvailabilityShortfallModal } from './AvailabilityShortfallModal'
 import { CloseIcon } from './icons'
 import {
   fetchAvailability,
@@ -53,6 +60,7 @@ export function EditAvailabilityModal({ target, onClose, onSaved }: EditAvailabi
   const [error, setError] = useState<string | null>(null)
   const [isSaving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
+  const [isShortfallOpen, setShortfallOpen] = useState(false)
 
   const targetKey =
     target.kind === 'return' ? `return:${target.loanRequestItemId}` : `checkout:${target.loanRequestId}`
@@ -84,6 +92,11 @@ export function EditAvailabilityModal({ target, onClose, onSaved }: EditAvailabi
 
   async function handleSave() {
     if (isSaving) return
+    // Return availability has no minimum: only the checkout request does.
+    if (target.kind === 'checkout' && !meetsMinimumAvailability(selected)) {
+      setShortfallOpen(true)
+      return
+    }
     setSaving(true)
     setSaveError(null)
 
@@ -155,6 +168,12 @@ export function EditAvailabilityModal({ target, onClose, onSaved }: EditAvailabi
           </button>
         </div>
       </ModalDialog>
+      {isShortfallOpen && (
+        // Its own overlay sits above this one; keep its clicks from reaching ours.
+        <div onClick={(event) => event.stopPropagation()}>
+          <AvailabilityShortfallModal onClose={() => setShortfallOpen(false)} />
+        </div>
+      )}
     </div>
   )
 }
