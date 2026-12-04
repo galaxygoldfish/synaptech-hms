@@ -25,6 +25,7 @@ import {
   fetchSignedAgreementUrl,
   hasPendingExtension,
   LoanConflictError,
+  projectGroupLabel,
   switchLoanItemUnit,
   UnitUnavailableError,
   type AdminLoanRequestDetail,
@@ -444,6 +445,7 @@ export default function LoanDetail() {
               <div className={styles.card}>
                 <span className={styles.cardLabel}>Extension requested</span>
                 <p className={styles.reasonText}>{EXTENSION_GROUP_NOTICE}</p>
+                <DetailRow label="Project group loan" value={projectGroupLabel(detail.forProjectGroup)} />
                 {detail.returnDate && (
                   <DetailRow label="Currently due" value={formatCalendarDate(detail.returnDate)} />
                 )}
@@ -510,6 +512,7 @@ export default function LoanDetail() {
                   away on the member's profile. */}
               {detail.memberDiscord && <DetailRow label="Discord" value={detail.memberDiscord} />}
               <DetailRow label="Requested" value={formatDate(detail.requestedAt)} />
+              <DetailRow label="Project group loan" value={projectGroupLabel(detail.forProjectGroup)} />
               {detail.returnDate && <DetailRow label="Return date" value={formatCalendarDate(detail.returnDate)} />}
               {detail.reviewedAt && <DetailRow label="Checked out" value={formatDate(detail.reviewedAt)} />}
               {detail.reviewerName && <DetailRow label="Checked out by" value={detail.reviewerName} />}

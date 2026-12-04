@@ -160,6 +160,14 @@ async function submit(input: SubmitLoanRequestInput): Promise<LoanRequest> {
   return request
 }
 
+/** How a stored project-group answer reads on screen. Null is "Not recorded",
+    never "No": loans from before the question existed weren't answered. */
+export function projectGroupLabel(value: boolean | null | undefined): 'Yes' | 'No' | 'Not recorded' {
+  if (value === true) return 'Yes'
+  if (value === false) return 'No'
+  return 'Not recorded'
+}
+
 export interface LoanRequestItemSummary {
   id: string
   equipmentId: string
@@ -270,6 +278,8 @@ export interface AdminLoanRequestDetail {
   cancelledByName: string | null
   /** Only an admin's cancellation carries one; see cancelLoanRequestAsAdmin. */
   cancellationReason: string | null
+  /** The member's answer to "Is this loan for a project group?". Null = not recorded. */
+  forProjectGroup: boolean | null
   /** The latest extension on this item — see 20261122000000_loan_extensions.sql. */
   extensionStatus: ExtensionStatus | null
   extensionReturnDate: string | null
@@ -308,7 +318,7 @@ export async function fetchLoanRequestItemDetail(itemId: string): Promise<AdminL
   const requestChain = (async () => {
     const { data: request, error: requestError } = await supabase
       .from('loan_requests')
-      .select('id, user_id, status, requested_at, reviewed_at, reviewed_by, review_note, cancelled_at, cancelled_by, cancellation_reason')
+      .select('id, user_id, status, requested_at, reviewed_at, reviewed_by, review_note, cancelled_at, cancelled_by, cancellation_reason, for_project_group')
       .eq('id', item.loan_request_id)
       .single()
     if (requestError) throw requestError
@@ -413,6 +423,7 @@ export async function fetchLoanRequestItemDetail(itemId: string): Promise<AdminL
     signatureDate: item.signature_date,
     reviewedAt: request.reviewed_at,
     reviewNote: request.review_note,
+    forProjectGroup: request.for_project_group ?? null,
     returnRequestedAt: item.return_requested_at,
     returnedAt: item.returned_at,
     returnedByName,

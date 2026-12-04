@@ -84,6 +84,7 @@ function detail(overrides: Partial<AdminLoanRequestDetail> = {}): AdminLoanReque
     cancelledAt: null,
     cancelledByName: null,
     cancellationReason: null,
+    forProjectGroup: null,
     extensionStatus: null,
     extensionReturnDate: null,
     extensionPreviousReturnDate: null,
@@ -645,5 +646,38 @@ describe('LoanDetail — extensions', () => {
     expect(await screen.findByText('Returned')).toBeInTheDocument()
     expect(screen.queryByText('Extension requested')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Approve extension' })).not.toBeInTheDocument()
+  })
+})
+
+describe('LoanDetail — project group answer', () => {
+  it.each([
+    [true, 'Yes'],
+    [false, 'No'],
+    [null, 'Not recorded'],
+  ])('shows %s as "%s"', async (answer, text) => {
+    vi.mocked(fetchLoanRequestItemDetail).mockResolvedValue(detail({ forProjectGroup: answer }))
+    renderDetail()
+
+    expect(await screen.findByText('Project group loan')).toBeInTheDocument()
+    expect(screen.getByText(text)).toBeInTheDocument()
+  })
+
+  it('shows it on the extension request card too', async () => {
+    vi.mocked(fetchLoanRequestItemDetail).mockResolvedValue(
+      detail({
+        status: 'approved',
+        returnDate: '2026-12-15',
+        reviewedAt: '2026-10-02T18:00:00Z',
+        forProjectGroup: false,
+        extensionStatus: 'pending',
+        extensionReturnDate: '2027-03-10',
+        extensionRequestedAt: '2026-12-05T18:00:00Z',
+      }),
+    )
+    renderDetail()
+
+    const card = (await screen.findByText('Extension requested')).closest('div') as HTMLElement
+    expect(within(card).getByText('Project group loan')).toBeInTheDocument()
+    expect(within(card).getByText('No')).toBeInTheDocument()
   })
 })

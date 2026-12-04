@@ -80,6 +80,7 @@ const loan: AdminLoanRequestDetail = {
   cancelledAt: null,
   cancelledByName: null,
   cancellationReason: null,
+  forProjectGroup: null,
   extensionStatus: null,
   extensionReturnDate: null,
   extensionPreviousReturnDate: null,
