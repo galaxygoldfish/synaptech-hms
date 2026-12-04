@@ -19,6 +19,7 @@ interface CheckoutState {
   signedNames?: Record<string, string>
   signedDates?: Record<string, string>
   unitIds?: Record<string, string | null>
+  forProjectGroup?: boolean
 }
 
 function readCheckoutState(state: unknown): CheckoutState | null {
@@ -34,6 +35,7 @@ function readCheckoutState(state: unknown): CheckoutState | null {
     signedNames: value.signedNames,
     signedDates: value.signedDates,
     unitIds: value.unitIds,
+    forProjectGroup: typeof value.forProjectGroup === 'boolean' ? value.forProjectGroup : undefined,
   }
 }
 
@@ -145,7 +147,12 @@ export default function CheckoutAvailability() {
     }))
 
     try {
-      await submitLoanRequest({ userId: profile.id, items: requestItems, availability })
+      await submitLoanRequest({
+        userId: profile.id,
+        items: requestItems,
+        availability,
+        forProjectGroup: checkoutState.forProjectGroup ?? null,
+      })
       navigate('/home/checkout/success', { replace: true })
     } catch (error) {
       // eslint-disable-next-line no-console

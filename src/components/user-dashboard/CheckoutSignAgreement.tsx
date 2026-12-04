@@ -36,6 +36,7 @@ interface CheckoutState {
   optionalAddonIds: string[]
   requiredAddonId: string | null
   returnDates: Record<string, string>
+  forProjectGroup?: boolean
 }
 
 function readCheckoutState(state: unknown): CheckoutState | null {
@@ -47,6 +48,8 @@ function readCheckoutState(state: unknown): CheckoutState | null {
     optionalAddonIds: Array.isArray(value.optionalAddonIds) ? value.optionalAddonIds : [],
     requiredAddonId: typeof value.requiredAddonId === 'string' ? value.requiredAddonId : null,
     returnDates: value.returnDates,
+    // typeof, not truthiness: a "No" (false) has to survive.
+    ...(typeof value.forProjectGroup === 'boolean' ? { forProjectGroup: value.forProjectGroup } : {}),
   }
 }
 

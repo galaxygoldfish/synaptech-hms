@@ -29,6 +29,8 @@ interface CheckoutState {
   requiredAddonId: string | null
 }
 
+const PROJECT_GROUP_QUESTION = 'Is this loan for a project group?'
+
 function readCheckoutState(state: unknown): CheckoutState | null {
   if (!state || typeof state !== 'object') return null
   const value = state as Partial<CheckoutState>
@@ -104,6 +106,8 @@ export default function CheckoutReturnDate() {
   const [isLoading, setLoading] = useState(seededItems === null)
   const [error, setError] = useState<string | null>(null)
   const [selectedDates, setSelectedDates] = useState<Record<string, string>>({})
+  // No default: a preselected answer would record guesses as facts.
+  const [forProjectGroup, setForProjectGroup] = useState<boolean | null>(null)
 
   useEffect(() => {
     if (!checkoutState) return
@@ -152,7 +156,9 @@ export default function CheckoutReturnDate() {
     !isLoading &&
     !error &&
     items.length > 0 &&
-    hardwareItems.every((item) => Boolean(selectedDates[item.id]))
+    hardwareItems.every((item) => Boolean(selectedDates[item.id])) &&
+    // Consumables have no loan period, so a checkout with no hardware isn't asked.
+    (hardwareItems.length === 0 || forProjectGroup !== null)
 
   const user = useMemo<UserProfile | null>(() => {
     if (!profile) return null
@@ -173,7 +179,11 @@ export default function CheckoutReturnDate() {
   function handleConfirm() {
     if (!canConfirm || !checkoutState) return
     navigate('/home/checkout/sign-agreement', {
-      state: { ...checkoutState, returnDates: selectedDates },
+      state: {
+        ...checkoutState,
+        returnDates: selectedDates,
+        ...(hardwareItems.length > 0 && forProjectGroup !== null ? { forProjectGroup } : {}),
+      },
     })
   }
 
@@ -240,6 +250,25 @@ export default function CheckoutReturnDate() {
               })}
             </ul>
           </div>
+        )}
+
+        {isSessionActive && !isLoading && !error && hardwareItems.length > 0 && (
+          <fieldset className={styles.card}>
+            <legend className={styles.cardTitle}>{PROJECT_GROUP_QUESTION}</legend>
+            <div className={styles.choiceRow}>
+              {([true, false] as const).map((answer) => (
+                <label key={String(answer)} className={styles.choice}>
+                  <input
+                    type="radio"
+                    name="forProjectGroup"
+                    checked={forProjectGroup === answer}
+                    onChange={() => setForProjectGroup(answer)}
+                  />
+                  <span>{answer ? 'Yes' : 'No'}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
 
         <p className={styles.policyText}>
