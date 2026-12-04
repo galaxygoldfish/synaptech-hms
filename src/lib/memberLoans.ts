@@ -68,6 +68,8 @@ export interface MemberLoanItem {
   /** What the admin wrote when they cancelled the request. Null when the
       member cancelled it themselves, or it wasn't cancelled. */
   cancellationReason: string | null
+  /** The answer to "Is this loan for a project group?". Null = not recorded. */
+  forProjectGroup: boolean | null
   /** The latest extension's state, or null if none was ever asked for. */
   extensionStatus: ExtensionStatus | null
   /** The date that extension asked for (the new due date once approved). */
@@ -181,6 +183,7 @@ interface RequestRow {
   requested_at: string
   reviewed_at: string | null
   cancellation_reason: string | null
+  for_project_group?: boolean | null
 }
 
 interface EquipmentRow {
@@ -244,6 +247,7 @@ function zipItems(
         returnedAt: item.returned_at,
         signedAgreementPath: item.signed_agreement_path,
         cancellationReason: request.cancellation_reason,
+        forProjectGroup: request.for_project_group ?? null,
         extensionStatus: (item.extension_status ?? null) as ExtensionStatus | null,
         extensionReturnDate: item.extension_return_date ?? null,
       },
@@ -251,7 +255,7 @@ function zipItems(
   })
 }
 
-const REQUEST_COLUMNS = 'id, status, requested_at, reviewed_at, cancellation_reason'
+const REQUEST_COLUMNS = 'id, status, requested_at, reviewed_at, cancellation_reason, for_project_group'
 
 const ITEM_COLUMNS =
   'id, loan_request_id, equipment_id, equipment_unit_id, item_role, return_date, returned_at, return_requested_at, signed_agreement_path, extension_status, extension_return_date'

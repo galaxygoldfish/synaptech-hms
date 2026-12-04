@@ -63,6 +63,7 @@ function item(overrides: Partial<MemberLoanItem> = {}): MemberLoanItem {
     returnedAt: null,
     signedAgreementPath: 'member/req-1/eq-1.pdf',
     cancellationReason: null,
+    forProjectGroup: null,
     extensionStatus: null,
     extensionReturnDate: null,
     ...overrides,
@@ -361,5 +362,25 @@ describe('MyLoanDetail extensions', () => {
 
     await screen.findByRole('heading', { name: 'Muse 2' })
     expect(screen.queryByRole('button', { name: /extend loan/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('MyLoanDetail project group answer', () => {
+  it.each([
+    [true, 'Project group loan: Yes'],
+    [false, 'Project group loan: No'],
+    [null, 'Project group loan: Not recorded'],
+  ])('shows %s as "%s"', async (answer, text) => {
+    vi.mocked(fetchMemberLoanItem).mockResolvedValue(item({ forProjectGroup: answer }))
+    renderDetail()
+
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('shows it on a request that is still pending', async () => {
+    vi.mocked(fetchMemberLoanItem).mockResolvedValue(item({ requestStatus: 'pending', forProjectGroup: true }))
+    renderDetail()
+
+    expect(await screen.findByText('Project group loan: Yes')).toBeInTheDocument()
   })
 })

@@ -56,6 +56,7 @@ function item(overrides: Partial<MemberLoanItem> = {}): MemberLoanItem {
     returnedAt: null,
     signedAgreementPath: 'u1/r1/e1-approved.pdf',
     cancellationReason: null,
+    forProjectGroup: null,
     extensionStatus: null,
     extensionReturnDate: null,
     ...overrides,

@@ -28,7 +28,7 @@ import {
   type MemberLoanItem,
 } from '../../lib/memberLoans'
 import { extensionWindow, toISODate } from '../../lib/quarters'
-import { fetchSignedAgreementUrl } from '../../lib/loanRequests'
+import { fetchSignedAgreementUrl, projectGroupLabel } from '../../lib/loanRequests'
 import { cancelReturnRequest, type AvailabilityTarget } from '../../lib/availability'
 import type { UserProfile } from '../../types'
 import { Skeleton, SkeletonScreen } from '../skeleton/Skeleton'
@@ -295,6 +295,7 @@ export default function MyLoanDetail() {
                     ))}
                   </div>
                 )}
+                <p className={styles.itemDate}>Project group loan: {projectGroupLabel(item.forProjectGroup)}</p>
               </div>
             </div>
 

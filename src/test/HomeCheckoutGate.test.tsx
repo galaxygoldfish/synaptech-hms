@@ -33,6 +33,7 @@ function loanGroup(returnDate: string): MemberLoanGroup {
     returnedAt: null,
     signedAgreementPath: null,
     cancellationReason: null,
+    forProjectGroup: null,
     extensionStatus: null,
     extensionReturnDate: null,
   }
