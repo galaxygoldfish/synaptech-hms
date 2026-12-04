@@ -117,6 +117,8 @@ export interface LoanRequest {
   reviewed_at: string | null;
   reviewed_by: string | null;
   review_note: string | null;
+  /** "Is this loan for a project group?" Null = not recorded. */
+  for_project_group: boolean | null;
   updated_at: string;
 }
 

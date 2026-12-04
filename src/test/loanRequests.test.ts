@@ -1,9 +1,13 @@
+import { supabase } from '../lib/supabase'
 import {
   bucketForLoanItem,
   matchCheckoutSerial,
   matchReturnSerial,
+  submitLoanRequest,
   type AdminLoanRequestItemSummary,
 } from '../lib/loanRequests'
+
+vi.mock('../lib/supabase', () => ({ supabase: { from: vi.fn(), storage: { from: vi.fn() } } }))
 
 function loan(overrides: Partial<Parameters<typeof bucketForLoanItem>[0]> = {}) {
   return { status: 'approved' as const, returnDate: null, returnRequestedAt: null, returnedAt: null, ...overrides }
@@ -180,5 +184,40 @@ describe('matchReturnSerial', () => {
       returnRequestedAt: '2026-09-19T16:00:00Z',
     })
     expect(matchReturnSerial([requested], 'SYN-HJXPP41T5').outcome).toBe('ready')
+  })
+})
+
+describe('submitLoanRequest: for_project_group', () => {
+  // A request with no items is enough to reach the loan_requests insert; the
+  // table calls after it (items, availability) all succeed.
+  function mockInserts() {
+    const requestInsert = vi.fn().mockReturnValue({
+      select: () => ({ single: () => Promise.resolve({ data: { id: 'req-1' }, error: null }) }),
+    })
+    vi.mocked(supabase.from).mockImplementation(((table: string) =>
+      table === 'loan_requests'
+        ? { insert: requestInsert }
+        : { insert: () => Promise.resolve({ error: null }) }) as never)
+    return requestInsert
+  }
+
+  const base = { userId: 'member-1', items: [], availability: [] }
+
+  it('stores true', async () => {
+    const insert = mockInserts()
+    await submitLoanRequest({ ...base, forProjectGroup: true })
+    expect(insert).toHaveBeenCalledWith({ user_id: 'member-1', for_project_group: true })
+  })
+
+  it('stores false as false, not null', async () => {
+    const insert = mockInserts()
+    await submitLoanRequest({ ...base, forProjectGroup: false })
+    expect(insert).toHaveBeenCalledWith({ user_id: 'member-1', for_project_group: false })
+  })
+
+  it('stores null when the question was not asked', async () => {
+    const insert = mockInserts()
+    await submitLoanRequest(base)
+    expect(insert).toHaveBeenCalledWith({ user_id: 'member-1', for_project_group: null })
   })
 })

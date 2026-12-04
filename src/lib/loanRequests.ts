@@ -71,6 +71,9 @@ export interface SubmitLoanRequestInput {
   userId: string
   items: SubmitLoanRequestItemInput[]
   availability: AvailabilitySlotInput[]
+  /** The member's answer to "Is this loan for a project group?". Null/omitted
+      when the question wasn't asked (a checkout with no hardware). */
+  forProjectGroup?: boolean | null
 }
 
 // Submits a full checkout: creates the loan_requests row (defaults to
@@ -96,7 +99,7 @@ export async function submitLoanRequest(input: SubmitLoanRequestInput): Promise<
 async function submit(input: SubmitLoanRequestInput): Promise<LoanRequest> {
   const { data: requestRow, error: requestError } = await supabase
     .from('loan_requests')
-    .insert({ user_id: input.userId })
+    .insert({ user_id: input.userId, for_project_group: input.forProjectGroup ?? null })
     .select()
     .single()
 
