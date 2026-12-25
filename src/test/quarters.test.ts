@@ -31,6 +31,21 @@ describe('extensionWindow', () => {
     expect(extensionWindow(new Date(2026, 11, 15))?.isOpen).toBe(true)
   })
 
+  it('is reopened through Dec 31, 2026, with the same dates', () => {
+    expect(extensionWindow(new Date(2026, 11, 24))).toEqual({
+      opensOn: '2026-12-01',
+      closesOn: '2026-12-15',
+      maxDate: '2027-03-20',
+      isOpen: true,
+    })
+    expect(extensionWindow(new Date(2026, 11, 31))?.isOpen).toBe(true)
+    expect(extensionWindow(new Date(2027, 0, 1))?.isOpen).toBe(false)
+  })
+
+  it('closes after the quarter end in a quarter that was not reopened', () => {
+    expect(extensionWindow(new Date(2027, 11, 16))?.isOpen).toBe(false)
+  })
+
   it('is not open the day before it opens', () => {
     const window = extensionWindow(new Date(2026, 10, 30))
     expect(window?.isOpen).toBe(false)
