@@ -11,6 +11,16 @@ export const EXTENSION_GROUP_NOTICE = 'Extensions are only for loans for project
 /** How long before a quarter ends that members can ask to extend a loan. */
 export const EXTENSION_WINDOW_DAYS = 14
 
+/**
+ * One-off reopenings: quarter end → last day (inclusive) members can still
+ * ask for that quarter's extension. Only the asking is prolonged; which loans
+ * qualify and the latest new date still follow the quarter end. The day must
+ * come before the next quarter starts (getQuarterEndDate moves on).
+ */
+const EXTENSION_REOPENED_THROUGH: Record<string, string> = {
+  '2026-12-15': '2026-12-31',
+}
+
 /** Local-calendar `YYYY-MM-DD` (not UTC, which can be a day off). */
 export function toISODate(date: Date): string {
   const year = date.getFullYear()
@@ -60,7 +70,7 @@ export function nextQuarterEndDate(quarterEnd: string): string {
 export interface ExtensionWindow {
   /** First day a member can ask for an extension. */
   opensOn: string
-  /** Last day they can — the quarter's end date. */
+  /** The quarter's end date: the last day they can, unless reopened. */
   closesOn: string
   /** The latest new return date an extension can choose. */
   maxDate: string
@@ -81,11 +91,12 @@ export function extensionWindow(today: Date): ExtensionWindow | null {
   open.setDate(open.getDate() - EXTENSION_WINDOW_DAYS)
   const opensOn = toISODate(open)
   const todayIso = toISODate(today)
+  const lastDay = EXTENSION_REOPENED_THROUGH[closesOn] ?? closesOn
 
   return {
     opensOn,
     closesOn,
     maxDate: nextQuarterEndDate(closesOn),
-    isOpen: opensOn <= todayIso && todayIso <= closesOn,
+    isOpen: opensOn <= todayIso && todayIso <= lastDay,
   }
 }
