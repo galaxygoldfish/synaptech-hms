@@ -463,7 +463,7 @@ export function canExtend(item: MemberLoanItem, now: Date = new Date()): boolean
   if (item.isConsumable || item.requestStatus !== 'approved') return false
   if (item.returnedAt || item.returnRequestedAt || !item.returnDate) return false
   if (item.extensionStatus === 'pending') return false
-  const window = extensionWindow(now)
+  const window = extensionWindow(now, item.returnDate)
   if (!window?.isOpen) return false
   return item.returnDate <= window.closesOn
 }

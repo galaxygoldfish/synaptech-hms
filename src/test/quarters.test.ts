@@ -31,7 +31,7 @@ describe('extensionWindow', () => {
     expect(extensionWindow(new Date(2026, 11, 15))?.isOpen).toBe(true)
   })
 
-  it('is reopened through Dec 31, 2026, with the same dates', () => {
+  it('is reopened through Jan 15, 2027 for loans due by the quarter end, with the same dates', () => {
     expect(extensionWindow(new Date(2026, 11, 24))).toEqual({
       opensOn: '2026-12-01',
       closesOn: '2026-12-15',
@@ -39,7 +39,24 @@ describe('extensionWindow', () => {
       isOpen: true,
     })
     expect(extensionWindow(new Date(2026, 11, 31))?.isOpen).toBe(true)
-    expect(extensionWindow(new Date(2027, 0, 1))?.isOpen).toBe(false)
+    for (const day of [1, 15]) {
+      expect(extensionWindow(new Date(2027, 0, day), '2026-12-15')).toEqual({
+        opensOn: '2026-12-01',
+        closesOn: '2026-12-15',
+        maxDate: '2027-03-20',
+        isOpen: true,
+      })
+    }
+    expect(extensionWindow(new Date(2027, 0, 16), '2026-12-15')?.isOpen).toBe(false)
+  })
+
+  it("gives a winter loan winter's own window while autumn is reopened", () => {
+    expect(extensionWindow(new Date(2027, 0, 5), '2027-02-01')).toEqual({
+      opensOn: '2027-03-06',
+      closesOn: '2027-03-20',
+      maxDate: '2027-06-10',
+      isOpen: false,
+    })
   })
 
   it('closes after the quarter end in a quarter that was not reopened', () => {

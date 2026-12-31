@@ -101,7 +101,7 @@ export default function ExtendLoan() {
     }
   }, [profile])
 
-  const quarterWindow = extensionWindow(new Date())
+  const quarterWindow = extensionWindow(new Date(), item?.returnDate)
   const today = toISODate(new Date())
   const minDate = item?.returnDate ? dayAfter(item.returnDate > today ? item.returnDate : today) : dayAfter(today)
   const maxDate = quarterWindow?.maxDate ?? minDate

@@ -93,6 +93,11 @@ describe('canExtend', () => {
     const dec24 = new Date(2026, 11, 24)
     expect(canExtend(item(), dec24)).toBe(true)
     expect(canExtend(item({ returnDate: '2027-03-01' }), dec24)).toBe(false)
+
+    const jan15 = new Date(2027, 0, 15)
+    expect(canExtend(item(), jan15)).toBe(true)
+    expect(canExtend(item({ returnDate: '2027-03-01' }), jan15)).toBe(false)
+    expect(canExtend(item(), new Date(2027, 0, 16))).toBe(false)
   })
 
   it('refuses a loan already extended past this quarter', () => {

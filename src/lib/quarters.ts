@@ -14,11 +14,11 @@ export const EXTENSION_WINDOW_DAYS = 14
 /**
  * One-off reopenings: quarter end → last day (inclusive) members can still
  * ask for that quarter's extension. Only the asking is prolonged; which loans
- * qualify and the latest new date still follow the quarter end. The day must
- * come before the next quarter starts (getQuarterEndDate moves on).
+ * qualify and the latest new date still follow the quarter end. The day may
+ * fall in the next quarter, but before that quarter's own window opens.
  */
 const EXTENSION_REOPENED_THROUGH: Record<string, string> = {
-  '2026-12-15': '2026-12-31',
+  '2026-12-15': '2027-01-15',
 }
 
 /** Local-calendar `YYYY-MM-DD` (not UTC, which can be a day off). */
@@ -78,11 +78,21 @@ export interface ExtensionWindow {
 }
 
 /**
- * The extension window of the quarter `today` falls in, whether or not it
- * has opened yet. `null` between quarters.
+ * The extension window that applies to a loan due on `returnDate`: that of
+ * the quarter `today` falls in, whether or not it has opened yet, or an
+ * earlier quarter's while it is reopened, for loans due by that quarter's
+ * end. `null` between quarters.
  */
-export function extensionWindow(today: Date): ExtensionWindow | null {
-  const closesOn = getQuarterEndDate(today)
+export function extensionWindow(today: Date, returnDate: string | null = null): ExtensionWindow | null {
+  const todayIso = toISODate(today)
+  const reopened = Object.keys(EXTENSION_REOPENED_THROUGH).find(
+    (quarterEnd) =>
+      returnDate !== null &&
+      returnDate <= quarterEnd &&
+      quarterEnd < todayIso &&
+      todayIso <= EXTENSION_REOPENED_THROUGH[quarterEnd],
+  )
+  const closesOn = reopened ?? getQuarterEndDate(today)
   if (!closesOn) return null
 
   // Calendar days, not 14 × 24h: the March window spans the switch to
@@ -90,7 +100,6 @@ export function extensionWindow(today: Date): ExtensionWindow | null {
   const open = new Date(`${closesOn}T00:00:00`)
   open.setDate(open.getDate() - EXTENSION_WINDOW_DAYS)
   const opensOn = toISODate(open)
-  const todayIso = toISODate(today)
   const lastDay = EXTENSION_REOPENED_THROUGH[closesOn] ?? closesOn
 
   return {
