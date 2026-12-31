@@ -196,7 +196,7 @@ export default function MyLoanDetail() {
   const extension = (() => {
     if (!item || !state || item.isConsumable || !isOutWithMember(state) || state === 'return_requested') return null
     if (item.extensionStatus === 'pending') return { pending: true as const }
-    const quarterWindow = extensionWindow(new Date())
+    const quarterWindow = extensionWindow(new Date(), item.returnDate)
     const allowed = canExtend(item)
     let hint: string | null = null
     if (!allowed) {
